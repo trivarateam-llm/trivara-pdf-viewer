@@ -2,7 +2,7 @@
 
 An offline, ad-free PDF viewer for Android. The app has no internet permission, so it can't load ads or upload files.
 
-**[Download the latest APK](https://github.com/vigneshkumars1916/trivara-pdf-viewer/releases/latest/download/trivara-pdf-viewer.apk)**
+**[Download the latest APK](https://github.com/trivarateam-llm/trivara-pdf-viewer/releases/latest/download/trivara-pdf-viewer.apk)**
 
 ## Install
 
