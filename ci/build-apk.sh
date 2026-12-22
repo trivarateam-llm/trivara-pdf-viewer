@@ -6,7 +6,7 @@ log=$(mktemp)
 for attempt in 1 2 3; do
   options=(--init-script ../ci/maven-mirror.init.gradle)
   if [ "$attempt" = 3 ]; then options=(); fi # last try: Maven Central itself
-  if ./gradlew assembleRelease --no-daemon "${options[@]}" 2>&1 | tee "$log"; then
+  if bash ./gradlew assembleRelease --no-daemon "${options[@]}" 2>&1 | tee "$log"; then
     cp app/build/outputs/apk/release/app-release.apk ../trivara-pdf-viewer.apk
     exit
   fi
