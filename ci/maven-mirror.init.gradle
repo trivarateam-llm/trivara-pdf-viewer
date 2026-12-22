@@ -1,0 +1,12 @@
+// Maven Central limits how much GitHub's shared build machines may download (HTTP 429).
+// This points every use of it, including inside the Capacitor plugins, at Google's public mirror.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def useMirror = { repo ->
+    if (repo instanceof MavenArtifactRepository && repo.url.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+        repo.url = uri(mirror)
+    }
+}
+allprojects {
+    buildscript.repositories.configureEach(useMirror)
+    repositories.configureEach(useMirror)
+}
