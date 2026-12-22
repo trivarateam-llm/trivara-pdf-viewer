@@ -1,0 +1,10 @@
+{
+  "appId": "com.trivara.pdfviewer",
+  "appName": "Trivara PDF Viewer",
+  "webDir": "dist",
+  "loggingBehavior": "debug",
+  "backgroundColor": "#011A41",
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}

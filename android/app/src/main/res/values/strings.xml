@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Trivara PDF Viewer</string>
+    <string name="title_activity_main">Trivara PDF Viewer</string>
+    <string name="package_name">com.trivara.pdfviewer</string>
+    <string name="custom_url_scheme">com.trivara.pdfviewer</string>
+</resources>
