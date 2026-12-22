@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from './lib/pdf';
 import { useBack } from './lib/back';
-import { Icon } from './icons';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 
 type Outline = NonNullable<Awaited<ReturnType<PDFDocumentProxy['getOutline']>>>;
 
@@ -89,7 +89,7 @@ export function PagesPanel(props: {
           <button role="tab" aria-selected={tab === 'pages'} onClick={() => setTab('pages')}>Pages</button>
           <button role="tab" aria-selected={tab === 'contents'} onClick={() => setTab('contents')}>Contents</button>
         </div>
-        <button className="icon-button" aria-label="Close" onClick={props.onClose}><Icon name="close" /></button>
+        <button className="icon-button" aria-label="Close" onClick={props.onClose}><XMarkIcon /></button>
       </div>
       {tab === 'pages' ? (
         <div className="thumb-grid">

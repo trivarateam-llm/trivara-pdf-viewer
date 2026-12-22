@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Page with three lines of text cut out, stopping short of the eye -->
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M39,30H60L75,45V59C65,59 57,64 52,72C54,75 56,77 58,79H39a5,5 0 0 1 -5,-5V35a5,5 0 0 1 5,-5zM41,39h14v3H41zM41,46h11v3H41zM41,53h14v3H41z" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M55,72C60,65 66,62 71,62C76,62 81,65 86,72C81,79 76,82 71,82C66,82 60,79 55,72zM71,66a6,6 0 1 0 0,12a6,6 0 1 0 0,-12z" />
+</vector>

@@ -68,3 +68,8 @@ export async function sharePdf(id: string) {
   const { uri } = await PdfFiles.getUri({ id });
   await Share.share({ files: [uri] });
 }
+
+/** Backing out of the share screen is not a failure. */
+export const shareFailed = (notify: (message: string) => void) => (error: unknown) => {
+  if (!/cancel/i.test(String((error as Error)?.message))) notify("Couldn't share this PDF.");
+};

@@ -3,8 +3,12 @@
   "appName": "Trivara PDF Viewer",
   "webDir": "dist",
   "loggingBehavior": "debug",
-  "backgroundColor": "#011A41",
+  "backgroundColor": "#262836",
   "plugins": {
-    "SystemBars": { "style": "DARK" }
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }

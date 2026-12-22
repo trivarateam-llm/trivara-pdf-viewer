@@ -2,12 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { openDocument, pdfjs, type PDFDocumentProxy } from './lib/pdf';
 import { EventBus, FindState, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
 import { useBack } from './lib/back';
-import { sharePdf } from './lib/files';
-import { deleteRecents, updateRecent, type Position, type RecentPdf } from './lib/library';
+import { shareFailed, sharePdf } from './lib/files';
+import { deleteRecents, saveCover, updateRecent, type Position, type RecentPdf } from './lib/library';
 import { attachGestures } from './gestures';
 import { Dialog } from './Dialog';
 import { PagesPanel, renderThumb } from './PagesPanel';
-import { Icon } from './icons';
+import { Sheet, SheetItem } from './Sheet';
+import {
+  ArrowLeftIcon, ArrowPathIcon, ArrowsPointingOutIcon, ChevronDownIcon, ChevronUpIcon, EllipsisVerticalIcon,
+  ExclamationTriangleIcon, MagnifyingGlassIcon, MoonIcon, ShareIcon, Squares2X2Icon,
+} from '@heroicons/react/24/outline';
 
 const NIGHT_KEY = 'night-reading';
 const readNight = () => {
@@ -43,7 +47,6 @@ export function Viewer({ pdf, notify, onClose }: {
 
   useBack(true, onClose);
   useBack(searching, closeSearch);
-  useBack(menu, () => setMenu(false));
 
   useEffect(() => {
     const abort = new AbortController();
@@ -127,11 +130,11 @@ export function Viewer({ pdf, notify, onClose }: {
       viewer.setDocument(loaded);
       links.setDocument(loaded, null);
       await updateRecent(pdf.id, { pages: loaded.numPages });
-      if (!pdf.thumb) {
+      if (!pdf.cover) {
         await viewer.onePageRendered;
         const canvas = document.createElement('canvas');
-        await renderThumb(loaded, 1, 120, canvas);
-        await updateRecent(pdf.id, { thumb: canvas.toDataURL('image/jpeg', 0.7) });
+        await renderThumb(loaded, 1, 240, canvas);
+        await saveCover(pdf.id, canvas.toDataURL('image/jpeg', 0.7));
       }
     }).catch(fail);
 
@@ -179,32 +182,26 @@ export function Viewer({ pdf, notify, onClose }: {
     matches.state === FindState.PENDING ? 'Searching' :
     matches.state === FindState.NOT_FOUND ? 'No matches' : '';
 
-  const menuItem = (icon: Parameters<typeof Icon>[0]['name'], label: string, run: () => void, on = false) => (
-    <button role="menuitem" onClick={() => { setMenu(false); run(); }}>
-      <Icon name={icon} />{label}{on && <Icon name="check" />}
-    </button>
-  );
-
   return (
     <main className={`viewer${night ? ' night' : ''}`}>
       {searching ? (
         <header className="bar">
-          <button className="icon-button" aria-label="Close search" onClick={closeSearch}><Icon name="back" /></button>
+          <button className="icon-button" aria-label="Close search" onClick={closeSearch}><ArrowLeftIcon /></button>
           <input
             className="find" autoFocus type="search" enterKeyHint="search" placeholder="Find in this PDF" value={query}
             onChange={(e) => { setQuery(e.target.value); find('', e.target.value); }}
             onKeyDown={(e) => { if (e.key === 'Enter') { find('again'); e.currentTarget.blur(); } }}
           />
           <span className="find-count" role="status">{matchLabel}</span>
-          <button className="icon-button" aria-label="Previous match" disabled={!matches.total} onClick={() => find('again', query, true)}><Icon name="up" /></button>
-          <button className="icon-button" aria-label="Next match" disabled={!matches.total} onClick={() => find('again')}><Icon name="down" /></button>
+          <button className="icon-button" aria-label="Previous match" disabled={!matches.total} onClick={() => find('again', query, true)}><ChevronUpIcon /></button>
+          <button className="icon-button" aria-label="Next match" disabled={!matches.total} onClick={() => find('again')}><ChevronDownIcon /></button>
         </header>
       ) : bars && (
         <header className="bar">
-          <button className="icon-button" aria-label="Back to recent PDFs" onClick={onClose}><Icon name="back" /></button>
+          <button className="icon-button" aria-label="Back to recent PDFs" onClick={onClose}><ArrowLeftIcon /></button>
           <h1 className="doc-name">{pdf.name}</h1>
-          <button className="icon-button" aria-label="Search" disabled={!doc} onClick={() => { setBars(true); setSearching(true); }}><Icon name="search" /></button>
-          <button className="icon-button" aria-label="More options" aria-expanded={menu} disabled={!doc} onClick={() => setMenu(true)}><Icon name="more" /></button>
+          <button className="icon-button" aria-label="Search" disabled={!doc} onClick={() => { setBars(true); setSearching(true); }}><MagnifyingGlassIcon /></button>
+          <button className="icon-button" aria-label="More options" aria-expanded={menu} disabled={!doc} onClick={() => setMenu(true)}><EllipsisVerticalIcon /></button>
         </header>
       )}
 
@@ -215,6 +212,7 @@ export function Viewer({ pdf, notify, onClose }: {
         {!doc && !error && !password && <div className="stage-note"><span className="spinner" /></div>}
         {error && (
           <div className="stage-note">
+            <ExclamationTriangleIcon className="note-icon" />
             <p>{error}</p>
             <button className="solid-button" onClick={onClose}>Back to recent PDFs</button>
           </div>
@@ -223,7 +221,7 @@ export function Viewer({ pdf, notify, onClose }: {
 
       {bars && doc && (
         <footer className="bar foot">
-          <button className="icon-button" aria-label="Pages and contents" onClick={() => setPanel(true)}><Icon name="pages" /></button>
+          <button className="icon-button" aria-label="Pages and contents" onClick={() => setPanel(true)}><Squares2X2Icon /></button>
           {doc.numPages > 1 ? (
             <input
               className="scrub" type="range" min={1} max={doc.numPages} value={page} aria-label="Page"
@@ -238,23 +236,20 @@ export function Viewer({ pdf, notify, onClose }: {
       )}
 
       {menu && (
-        <div className="menu-layer" onClick={() => setMenu(false)}>
-          <div className="menu" role="menu" onClick={(e) => e.stopPropagation()}>
-            {menuItem('moon', 'Night reading', toggleNight, night)}
-            {menuItem('width', 'Fit to width', () => { engine.current!.viewer.currentScaleValue = 'page-width'; })}
-            {menuItem('rotate', 'Rotate pages', () => {
+        <Sheet title={pdf.name} onClose={() => setMenu(false)}>
+          <SheetItem icon={MoonIcon} label="Night reading" on={night} onPick={toggleNight} />
+          <SheetItem icon={ArrowsPointingOutIcon} label="Fit to width" onPick={() => { engine.current!.viewer.currentScaleValue = 'page-width'; }} />
+          <SheetItem
+            icon={ArrowPathIcon} label="Rotate pages"
+            onPick={() => {
               const { viewer } = engine.current!;
               const current = viewer.currentPageNumber;
               viewer.pagesRotation += 90;
               viewer.scrollPageIntoView({ pageNumber: current });
-            })}
-            {menuItem('share', 'Share', () => {
-              sharePdf(pdf.id).catch((e) => {
-                if (!/cancel/i.test(String(e?.message))) notify("Couldn't share this PDF.");
-              });
-            })}
-          </div>
-        </div>
+            }}
+          />
+          <SheetItem icon={ShareIcon} label="Share" onPick={() => sharePdf(pdf.id).catch(shareFailed(notify))} />
+        </Sheet>
       )}
 
       {panel && doc && (

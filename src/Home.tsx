@@ -1,74 +1,113 @@
 import { useState } from 'react';
+import { EllipsisVerticalIcon, FolderOpenIcon, ShareIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon } from '@heroicons/react/24/solid';
+import { shareFailed, sharePdf } from './lib/files';
 import type { RecentPdf } from './lib/library';
 import { Dialog } from './Dialog';
-import { Icon } from './icons';
+import { Sheet, SheetItem } from './Sheet';
 
-export const fileSize = (bytes: number) =>
+const fileSize = (bytes: number) =>
   bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
+
+/** Lets long names wrap after underscores and hyphens instead of in the middle of a word. */
+const wrappable = (name: string) => name.replace(/([_-])/g, '$1\u200b');
+
+const progress = (pdf: RecentPdf) =>
+  pdf.pages ? Math.max(1, Math.round(((pdf.position?.page ?? 1) / pdf.pages) * 100)) : null;
+
+/** The first page drawn like the app's logo: folded corner, with a red tab showing how far you've read. */
+function Cover({ pdf }: { pdf: RecentPdf }) {
+  const read = progress(pdf);
+  return (
+    <span className="cover">
+      <span className="cover-page">{pdf.cover ? <img src={pdf.cover} alt="" /> : <DocumentTextIcon />}</span>
+      {read !== null && <span className="cover-tab">{read}%</span>}
+    </span>
+  );
+}
 
 export function Home(props: {
   recents: RecentPdf[] | null;
+  notify: (message: string) => void;
   onPick: () => void;
   onOpen: (pdf: RecentPdf) => void;
   onDelete: (ids: string[]) => void;
 }) {
   const { recents } = props;
   const [clearing, setClearing] = useState(false);
+  const [menu, setMenu] = useState<RecentPdf | null>(null);
+  const [latest, ...others] = recents ?? [];
 
   return (
     <main className="home">
-      <header className="home-head">
-        <h1>Trivara <span>PDF</span></h1>
-      </header>
-
       <div className="home-body">
+        <header className="hero">
+          <div className="hero-top">
+            <img src="/logo.png" alt="" />
+            <h1>Trivara PDF</h1>
+          </div>
+          {latest && (
+            <div className="reading">
+              <button className="recent" onClick={() => props.onOpen(latest)} aria-label={`Open ${latest.name}`}><Cover pdf={latest} /></button>
+              <div className="reading-text">
+                <h2>{wrappable(latest.name)}</h2>
+                <p>{latest.pages ? `Page ${latest.position?.page ?? 1} of ${latest.pages}` : fileSize(latest.size)}</p>
+                <div className="reading-actions">
+                  <button className="hero-button" onClick={() => props.onOpen(latest)}>Keep reading</button>
+                  <button className="icon-button" aria-label={`Options for ${latest.name}`} onClick={() => setMenu(latest)}><EllipsisVerticalIcon /></button>
+                </div>
+              </div>
+            </div>
+          )}
+        </header>
+
         {recents?.length === 0 && (
           <div className="empty">
-            <div className="empty-page"><Icon name="file" /></div>
+            <img src="/logo.png" alt="" />
             <h2>Open your first PDF</h2>
             <p>Choose a file from your phone, or tap a PDF in another app and pick Trivara PDF Viewer.</p>
           </div>
         )}
-        {!!recents?.length && (
-          <>
-            <div className="list-head">
-              <h2>Recent</h2>
+
+        {latest && (
+          <section className="shelf">
+            <div className="shelf-head">
+              <h2>Earlier</h2>
               <button className="text-button" onClick={() => setClearing(true)}>Clear all</button>
             </div>
-            <ul className="recents">
-              {recents.map((r) => (
-                <li key={r.id}>
-                  <button className="recent" onClick={() => props.onOpen(r)}>
-                    <span className="thumb">{r.thumb ? <img src={r.thumb} alt="" /> : <Icon name="file" />}</span>
-                    <span className="recent-text">
-                      <span className="recent-name">{r.name}</span>
-                      <span className="recent-meta">
-                        {r.pages ? `Page ${r.position?.page ?? 1} of ${r.pages}, ` : ''}{fileSize(r.size)}
-                      </span>
-                      {!!r.pages && (
-                        <span className="progress">
-                          <span style={{ width: `${((r.position?.page ?? 1) / r.pages) * 100}%` }} />
-                        </span>
-                      )}
-                    </span>
+            {others.length === 0 && <p className="shelf-empty">Other PDFs you open will be kept here.</p>}
+            <ul>
+              {others.map((pdf) => (
+                <li key={pdf.id}>
+                  <button className="recent" onClick={() => props.onOpen(pdf)}>
+                    <Cover pdf={pdf} />
+                    <span className="shelf-name">{wrappable(pdf.name.replace(/\.pdf$/i, ''))}</span>
                   </button>
-                  <button className="icon-button" aria-label={`Remove ${r.name} from recent`} onClick={() => props.onDelete([r.id])}>
-                    <Icon name="close" />
-                  </button>
+                  <div className="shelf-meta">
+                    <span>{pdf.pages ? `${pdf.pages} ${pdf.pages === 1 ? 'page' : 'pages'}` : fileSize(pdf.size)}</span>
+                    <button className="icon-button" aria-label={`Options for ${pdf.name}`} onClick={() => setMenu(pdf)}><EllipsisVerticalIcon /></button>
+                  </div>
                 </li>
               ))}
             </ul>
-          </>
+          </section>
         )}
       </div>
 
       <div className="home-foot">
-        <button className="solid-button big" onClick={props.onPick}>Open a PDF</button>
+        <button className="solid-button big" onClick={props.onPick}><FolderOpenIcon />Open a PDF</button>
       </div>
+
+      {menu && (
+        <Sheet title={menu.name} onClose={() => setMenu(null)}>
+          <SheetItem icon={ShareIcon} label="Share" onPick={() => sharePdf(menu.id).catch(shareFailed(props.notify))} />
+          <SheetItem icon={TrashIcon} label="Remove from this list" onPick={() => props.onDelete([menu.id])} />
+        </Sheet>
+      )}
 
       {clearing && (
         <Dialog
-          title="Clear recent PDFs?"
+          title="Clear all PDFs from this list?"
           action="Clear all"
           onCancel={() => setClearing(false)}
           onSubmit={() => {

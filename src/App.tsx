@@ -80,6 +80,7 @@ export function App() {
       ) : (
         <Home
           recents={recents}
+          notify={notify}
           onPick={pick}
           onOpen={(pdf) => void show(pdf)}
           onDelete={async (ids) => {
